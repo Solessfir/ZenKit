@@ -540,6 +540,13 @@ namespace zenkit {
 		_m_call_stack.pop_back();
 	}
 
+	/// The parameters are followed by the local variables. A recursive call overwrites both.
+	static std::span<DaedalusSymbol> find_saved_variables(DaedalusScript& script, DaedalusSymbol const* sym) {
+		auto params = script.find_parameters_for_function(sym);
+		auto locals = script.find_locals_for_function(sym);
+		return {params.data(), params.size() + locals.size()};
+	}
+
 	void DaedalusVm::push_local_variables(DaedalusSymbol const* sym) {
 		bool has_recursion = false;
 		for (auto& i : _m_call_stack) {
@@ -554,7 +561,7 @@ namespace zenkit {
 		}
 
 		auto params = this->find_parameters_for_function(sym);
-		auto locals = this->find_locals_for_function(sym);
+		auto locals = find_saved_variables(*this, sym);
 
 		// estimate stack storage for local copy of variables
 		std::uint32_t locals_size = 0;
@@ -643,7 +650,7 @@ namespace zenkit {
 			ret = std::move(_m_stack[--_m_stack_ptr]);
 		}
 
-		auto locals = this->find_locals_for_function(sym);
+		auto locals = find_saved_variables(*this, sym);
 		for (size_t i = locals.size(); i > 0;) {
 			--i;
 			auto& l = locals[i];
