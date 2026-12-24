@@ -23,8 +23,14 @@ namespace zenkit {
 			}
 		}
 
-		if (read->read_line_then_ignore("\n") != "END") {
+		if (read->read_line(false) != "END") {
 			throw ParserError {"ReadArchiveBinary", "second END missing"};
+		}
+
+		// Only one blank line follows. The binary data after it may itself begin with a line feed: the Archolos 2.0
+		// mainland has 3338 materials, which is `0A 0D 00 00`.
+		if (!read->eof() && read->read_char() != '\n') {
+			read->seek(-1, Whence::CUR);
 		}
 	}
 
