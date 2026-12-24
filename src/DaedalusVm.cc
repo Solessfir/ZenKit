@@ -4,6 +4,7 @@
 
 #include "Internal.hh"
 
+#include <optional>
 #include <utility>
 
 namespace zenkit {
@@ -645,12 +646,30 @@ namespace zenkit {
 			return;
 		}
 
-		DaedalusStackFrame ret;
+		DaedalusStackFrame ret {};
 		if (sym->has_return()) {
 			ret = std::move(_m_stack[--_m_stack_ptr]);
 		}
 
 		auto locals = find_saved_variables(*this, sym);
+
+		// A returned variable is a reference, read it before its value from the outer call comes back
+		std::optional<std::string> ret_string;
+		if (ret.reference) {
+			auto const* var = std::get<DaedalusSymbol*>(ret.value);
+			if (!locals.empty() && var->index() >= locals.front().index() && var->index() <= locals.back().index()) {
+				if (var->type() == DaedalusDataType::STRING) {
+					ret_string = var->get_string(ret.index);
+				} else if (var->type() == DaedalusDataType::FLOAT) {
+					ret = {nullptr, false, var->get_float(ret.index)};
+				} else if (var->type() == DaedalusDataType::INSTANCE) {
+					ret = {nullptr, false, const_cast<DaedalusSymbol*>(var)->get_instance()};
+				} else {
+					ret = {nullptr, false, var->get_int(ret.index)};
+				}
+			}
+		}
+
 		for (size_t i = locals.size(); i > 0;) {
 			--i;
 			auto& l = locals[i];
@@ -686,7 +705,9 @@ namespace zenkit {
 			}
 		}
 
-		if (sym->has_return()) {
+		if (ret_string) {
+			push_string(*ret_string);
+		} else if (sym->has_return()) {
 			_m_stack[_m_stack_ptr++] = std::move(ret);
 		}
 	}
