@@ -219,6 +219,7 @@ namespace zenkit {
 		int32_t compat_focus_vob = 0;
 		int32_t compat_interact_mob = 0;
 		int32_t compat_magic_book = 0;
+		int32_t compat_trader = 0;
 		int32_t compat_bitfield[5] = {};
 		string compat_body_visual;
 		string compat_head_visual;
