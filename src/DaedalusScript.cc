@@ -91,6 +91,8 @@ namespace zenkit {
 		this->_m_version = r->read_ubyte();
 		auto symbol_count = r->read_uint();
 
+		// One more for the temporary strings, otherwise adding it doubles the table
+		this->_m_symbols.reserve(symbol_count + 1);
 		this->_m_symbols.resize(symbol_count);
 		this->_m_symbols_by_name.reserve(symbol_count + 1);
 		this->_m_symbols_by_address.reserve(symbol_count);
